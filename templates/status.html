@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2>Status das consultas</h2>
+  <table class="table table-striped">
+    <thead>
+      <tr>
+        <th>Paciente</th>
+        <th>Início</th>
+        <th>Fim</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in appointments %}
+      <tr>
+        <td>{{ a.patient_name }}</td>
+        <td>{{ a.starts_at.strftime("%d/%m/%Y %H:%M") }}</td>
+        <td>{{ a.ends_at.strftime("%d/%m/%Y %H:%M") }}</td>
+        <td>{{ a.status }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

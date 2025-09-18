@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center">
+    <h2>Painel administrativo</h2>
+    <a class="btn btn-outline-secondary" href="{{ url_for('export_csv') }}">Exportar CSV</a>
+  </div>
+  <table class="table table-hover mt-3">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Paciente</th>
+        <th>Contato</th>
+        <th>Início</th>
+        <th>Fim</th>
+        <th>Status</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in appointments %}
+      <tr>
+        <td>{{ a.id }}</td>
+        <td>{{ a.patient_name }}</td>
+        <td>
+          <div>{{ a.patient_email }}</div>
+          <div>{{ a.patient_phone }}</div>
+        </td>
+        <td>{{ a.starts_at.strftime("%d/%m/%Y %H:%M") }}</td>
+        <td>{{ a.ends_at.strftime("%d/%m/%Y %H:%M") }}</td>
+        <td><span class="badge bg-info">{{ a.status }}</span></td>
+        <td>
+          <form method="POST" action="{{ url_for('update_status', appt_id=a.id) }}" class="d-flex gap-2">
+            <select name="status" class="form-select form-select-sm" style="width:auto;">
+              {% for s in ["Agendada","Confirmada","Concluída","Cancelada"] %}
+                <option value="{{ s }}" {% if a.status==s %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+            <button class="btn btn-sm btn-primary" type="submit">Salvar</button>
+          </form>
+          <form method="POST" action="{{ url_for('cancel_appointment', appt_id=a.id) }}" class="mt-1">
+            <button class="btn btn-sm btn-warning" type="submit">Cancelar</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

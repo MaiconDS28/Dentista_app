@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2>Agendar consulta</h2>
+  <form method="POST">
+    {{ form.hidden_tag() }}
+    <div class="mb-3">
+      {{ form.patient_name.label }} {{ form.patient_name(class="form-control") }}
+    </div>
+    <div class="mb-3">
+      {{ form.patient_email.label }} {{ form.patient_email(class="form-control") }}
+    </div>
+    <div class="mb-3">
+      {{ form.patient_phone.label }} {{ form.patient_phone(class="form-control") }}
+      <div class="form-text">Formato: +55DDDNUMERO (ex.: +5561999999999)</div>
+    </div>
+    <div class="mb-3">
+      {{ form.starts_at.label }} {{ form.starts_at(class="form-control") }}
+    </div>
+    <div class="mb-3">
+      {{ form.notes.label }} {{ form.notes(class="form-control") }}
+    </div>
+    {{ form.submit(class="btn btn-primary") }}
+  </form>
+{% endblock %}

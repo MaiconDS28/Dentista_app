@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Editar Consulta {{ appointment.protocol_code }} — {{ clinic.name }}{% endblock %}
+
+{% block content %}
+{% include "_admin_nav.html" %}
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="clinic-card p-4">
+      <div class="small text-muted">Protocolo</div>
+      <div class="h4 fw-bold tabular-nums mb-3">{{ appointment.protocol_code }}</div>
+
+      <div class="d-grid gap-3 small">
+        <div>
+          <div class="text-muted">Paciente</div>
+          <div class="fw-bold">{{ appointment.patient_name }}</div>
+        </div>
+        <div>
+          <div class="text-muted">E-mail</div>
+          <div>{{ appointment.patient_email }}</div>
+        </div>
+        <div>
+          <div class="text-muted">Telefone / WhatsApp</div>
+          <div>{{ format_phone_br(appointment.patient_phone) }}</div>
+        </div>
+        <div>
+          <div class="text-muted">Agendado em</div>
+          <div class="tabular-nums">{{ format_datetime_br(appointment.created_at) }}</div>
+        </div>
+      </div>
+
+      <hr>
+      <a href="{{ url_for('admin') }}" class="btn btn-brand-outline btn-sm w-100">
+        <i class="bi bi-arrow-left me-1"></i>Voltar para a Agenda
+      </a>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="clinic-card p-4 p-md-5">
+      <h5 class="fw-bold mb-4">Reagendar e Atualizar Consulta</h5>
+
+      <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            {{ form.service_id.label(class="form-label") }}
+            {{ form.service_id(class="form-select") }}
+          </div>
+          <div class="col-md-6">
+            {{ form.dentist_id.label(class="form-label") }}
+            {{ form.dentist_id(class="form-select") }}
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            {{ form.starts_at.label(class="form-label") }}
+            {{ form.starts_at(class="form-control" + (" is-invalid" if form.starts_at.errors else "")) }}
+            {% for err in form.starts_at.errors %}
+              <div class="invalid-feedback">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <div class="col-md-6">
+            {{ form.status.label(class="form-label") }}
+            {{ form.status(class="form-select") }}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          {{ form.notes.label(class="form-label") }}
+          {{ form.notes(class="form-control", rows=3) }}
+        </div>
+
+        <div class="mb-4">
+          {{ form.admin_notes.label(class="form-label") }}
+          {{ form.admin_notes(class="form-control", rows=4, placeholder="Registro clínico interno, histórico ou observações da recepção (não visível ao paciente)...") }}
+          <div class="form-text"><i class="bi bi-lock me-1"></i>Visível apenas no painel administrativo.</div>
+        </div>
+
+        <div class="d-flex gap-2">
+          {{ form.submit(class="btn btn-brand") }}
+          <a href="{{ url_for('admin') }}" class="btn btn-brand-outline">Cancelar</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

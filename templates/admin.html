@@ -1,48 +1,204 @@
 {% extends "base.html" %}
+{% block title %}Painel Administrativo — {{ clinic.name }}{% endblock %}
+
 {% block content %}
-  <div class="d-flex justify-content-between align-items-center">
-    <h2>Painel administrativo</h2>
-    <a class="btn btn-outline-secondary" href="{{ url_for('export_csv') }}">Exportar CSV</a>
+{% include "_admin_nav.html" %}
+
+<!-- KPIs -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3 col-xl">
+    <div class="kpi-card">
+      <div class="kpi-label">Hoje</div>
+      <div class="kpi-value tabular-nums mt-1">{{ kpis.today }}</div>
+      <div class="small text-muted mt-1"><i class="bi bi-calendar-day text-primary me-1"></i>Consultas ativas</div>
+    </div>
   </div>
-  <table class="table table-hover mt-3">
-    <thead>
-      <tr>
-        <th>ID</th>
-        <th>Paciente</th>
-        <th>Contato</th>
-        <th>Início</th>
-        <th>Fim</th>
-        <th>Status</th>
-        <th>Ações</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for a in appointments %}
-      <tr>
-        <td>{{ a.id }}</td>
-        <td>{{ a.patient_name }}</td>
-        <td>
-          <div>{{ a.patient_email }}</div>
-          <div>{{ a.patient_phone }}</div>
-        </td>
-        <td>{{ a.starts_at.strftime("%d/%m/%Y %H:%M") }}</td>
-        <td>{{ a.ends_at.strftime("%d/%m/%Y %H:%M") }}</td>
-        <td><span class="badge bg-info">{{ a.status }}</span></td>
-        <td>
-          <form method="POST" action="{{ url_for('update_status', appt_id=a.id) }}" class="d-flex gap-2">
-            <select name="status" class="form-select form-select-sm" style="width:auto;">
-              {% for s in ["Agendada","Confirmada","Concluída","Cancelada"] %}
-                <option value="{{ s }}" {% if a.status==s %}selected{% endif %}>{{ s }}</option>
-              {% endfor %}
-            </select>
-            <button class="btn btn-sm btn-primary" type="submit">Salvar</button>
-          </form>
-          <form method="POST" action="{{ url_for('cancel_appointment', appt_id=a.id) }}" class="mt-1">
-            <button class="btn btn-sm btn-warning" type="submit">Cancelar</button>
-          </form>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="col-6 col-lg-3 col-xl">
+    <div class="kpi-card">
+      <div class="kpi-label">Pendentes</div>
+      <div class="kpi-value tabular-nums mt-1 text-primary">{{ kpis.pending }}</div>
+      <div class="small text-muted mt-1"><i class="bi bi-hourglass-split text-primary me-1"></i>Aguardando confirmação</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3 col-xl">
+    <div class="kpi-card">
+      <div class="kpi-label">Confirmadas</div>
+      <div class="kpi-value tabular-nums mt-1 text-success">{{ kpis.confirmed }}</div>
+      <div class="small text-muted mt-1"><i class="bi bi-check-circle text-success me-1"></i>Prontas p/ atendimento</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3 col-xl">
+    <div class="kpi-card">
+      <div class="kpi-label">Concluídas</div>
+      <div class="kpi-value tabular-nums mt-1">{{ kpis.completed }}</div>
+      <div class="small text-muted mt-1"><i class="bi bi-patch-check text-success me-1"></i>Finalizadas</div>
+    </div>
+  </div>
+  <div class="col-12 col-xl">
+    <div class="kpi-card">
+      <div class="kpi-label">Receita Est. (Mês)</div>
+      <div class="kpi-value tabular-nums mt-1 text-success">{{ kpis.month_revenue }}</div>
+      <div class="small text-muted mt-1"><i class="bi bi-graph-up-arrow text-success me-1"></i>Consultas não canceladas</div>
+    </div>
+  </div>
+</div>
+
+<!-- Filtros -->
+<div class="clinic-card p-3 p-md-4 mb-4">
+  <form method="GET" action="{{ url_for('admin') }}" class="row g-2 align-items-end">
+    <div class="col-md-4 col-lg-3">
+      <label class="form-label small mb-1" for="filter-q">Buscar</label>
+      <input type="text" id="filter-q" name="q" value="{{ filters.q }}" class="form-control form-control-sm" placeholder="Nome, e-mail, protocolo...">
+    </div>
+
+    <div class="col-6 col-md-4 col-lg-2">
+      <label class="form-label small mb-1" for="filter-period">Período</label>
+      <select id="filter-period" name="period" class="form-select form-select-sm">
+        <option value="all" {% if filters.period == 'all' %}selected{% endif %}>Todos</option>
+        <option value="today" {% if filters.period == 'today' %}selected{% endif %}>Hoje</option>
+        <option value="upcoming" {% if filters.period == 'upcoming' %}selected{% endif %}>Próximas</option>
+        <option value="week" {% if filters.period == 'week' %}selected{% endif %}>Próximos 7 dias</option>
+        <option value="month" {% if filters.period == 'month' %}selected{% endif %}>Este mês</option>
+      </select>
+    </div>
+
+    <div class="col-6 col-md-4 col-lg-2">
+      <label class="form-label small mb-1" for="filter-status">Status</label>
+      <select id="filter-status" name="status" class="form-select form-select-sm">
+        <option value="">Todos</option>
+        {% for s in ALL_STATUSES %}
+          <option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-md-6 col-lg-2">
+      <label class="form-label small mb-1" for="filter-dentist">Profissional</label>
+      <select id="filter-dentist" name="dentist_id" class="form-select form-select-sm">
+        <option value="">Todos</option>
+        {% for d in dentists %}
+          <option value="{{ d.id }}" {% if filters.dentist_id == d.id|string %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-md-6 col-lg-3 d-flex flex-wrap gap-2 justify-content-lg-end">
+      <button type="submit" class="btn btn-brand btn-sm">
+        <i class="bi bi-funnel me-1"></i>Filtrar
+      </button>
+      <a href="{{ url_for('admin') }}" class="btn btn-brand-outline btn-sm">Limpar</a>
+      <a href="{{ url_for('export_csv', **filters) }}" class="btn btn-outline-secondary btn-sm" title="Exportar lista filtrada">
+        <i class="bi bi-filetype-csv me-1"></i>CSV
+      </a>
+    </div>
+  </form>
+</div>
+
+<!-- Tabela de Agendamentos -->
+<div class="clinic-card overflow-hidden">
+  <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom bg-white">
+    <h5 class="fw-bold mb-0">
+      Agendamentos <span class="badge rounded-pill text-bg-light border text-secondary ms-1 tabular-nums">{{ kpis.total_filtered }}</span>
+    </h5>
+    <a href="{{ url_for('agendar') }}" class="btn btn-brand btn-sm">
+      <i class="bi bi-plus-lg me-1"></i>Nova Consulta
+    </a>
+  </div>
+
+  {% if appointments %}
+  <div class="table-responsive">
+    <table class="table table-hover table-modern mb-0">
+      <thead>
+        <tr>
+          <th>Protocolo / Data</th>
+          <th>Paciente & Contato</th>
+          <th>Procedimento / Profissional</th>
+          <th>Status</th>
+          <th class="text-end">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in appointments %}
+        {% set meta = STATUS_META.get(a.status, STATUS_META['Agendada']) %}
+        {% set wa_url = build_whatsapp_link(a.patient_phone, build_reminder_text(a)) %}
+        <tr>
+          <td class="tabular-nums">
+            <div class="fw-bold text-dark">{{ a.protocol_code }}</div>
+            <div class="small text-secondary">{{ format_date_br(a.starts_at) }}</div>
+            <div class="small text-success fw-semibold">{{ format_time_br(a.starts_at) }} – {{ format_time_br(a.ends_at) }}</div>
+          </td>
+          <td>
+            <div class="fw-semibold text-dark">{{ a.patient_name }}</div>
+            <div class="small text-muted">{{ a.patient_email }}</div>
+            {% if a.patient_phone %}
+            <div class="small text-muted">{{ format_phone_br(a.patient_phone) }}</div>
+            {% endif %}
+          </td>
+          <td>
+            <div class="fw-semibold">{{ a.service.name if a.service else "Consulta" }}</div>
+            <div class="small text-muted">{{ a.dentist.name if a.dentist else "Sem profissional" }}</div>
+            {% if a.notes %}
+            <div class="small text-secondary text-truncate" style="max-width: 240px;" title="{{ a.notes }}">
+              <i class="bi bi-chat-left-text me-1"></i>{{ a.notes }}
+            </div>
+            {% endif %}
+          </td>
+          <td>
+            <span class="status-pill {{ meta.badge }} mb-2">
+              <i class="bi {{ meta.icon }}"></i>{{ meta.label }}
+            </span>
+            <form method="POST" action="{{ url_for('update_status', appt_id=a.id) }}" class="d-flex gap-1 align-items-center">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="status" class="form-select form-select-sm py-1" style="min-width: 135px;" aria-label="Alterar status">
+                {% for s in ALL_STATUSES %}
+                  <option value="{{ s }}" {% if a.status == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+              </select>
+              <button class="btn btn-sm btn-outline-primary" type="submit" title="Salvar novo status">
+                <i class="bi bi-check2"></i>
+              </button>
+            </form>
+          </td>
+          <td class="text-end">
+            <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+              <a href="{{ url_for('admin_edit_appointment', appt_id=a.id) }}" class="btn btn-sm btn-outline-secondary" title="Editar / Reagendar / Notas clínicas">
+                <i class="bi bi-pencil-square"></i>
+              </a>
+              {% if wa_url %}
+              <a href="{{ wa_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success" title="Enviar lembrete via WhatsApp Web">
+                <i class="bi bi-whatsapp"></i>
+              </a>
+              {% endif %}
+              <form method="POST" action="{{ url_for('send_reminder', appt_id=a.id) }}" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-info" title="Disparar lembrete por E-mail/Twilio">
+                  <i class="bi bi-bell"></i>
+                </button>
+              </form>
+              {% if a.status != 'Cancelada' %}
+              <form method="POST"
+                    action="{{ url_for('cancel_appointment', appt_id=a.id) }}"
+                    class="d-inline"
+                    data-confirm="Cancelar a consulta {{ a.protocol_code }} de {{ a.patient_name }}?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Cancelar consulta">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="p-5 text-center text-muted">
+    <i class="bi bi-calendar-x fs-1 d-block mb-2 opacity-50"></i>
+    <div class="fw-semibold">Nenhuma consulta encontrada para os filtros selecionados.</div>
+    <div class="small mt-1">Ajuste os filtros ou crie um novo agendamento.</div>
+  </div>
+  {% endif %}
+</div>
 {% endblock %}

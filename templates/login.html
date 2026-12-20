@@ -1,14 +1,51 @@
 {% extends "base.html" %}
+{% block title %}Área da Clínica — {{ clinic.name }}{% endblock %}
+
 {% block content %}
-  <h2>Entrar</h2>
-  <form method="POST">
-    {{ form.hidden_tag() }}
-    <div class="mb-3">
-      {{ form.username.label }} {{ form.username(class="form-control") }}
+<div class="row justify-content-center py-4">
+  <div class="col-md-6 col-lg-5">
+    <div class="clinic-card p-4 p-md-5">
+      <div class="text-center mb-4">
+        <div class="icon-badge mx-auto mb-3">
+          <i class="bi bi-shield-lock"></i>
+        </div>
+        <h1 class="h4 fw-bold mb-1">Acesso Administrativo</h1>
+        <p class="text-muted small mb-0">Área restrita para gestão da agenda e equipe da clínica.</p>
+      </div>
+
+      <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+          {{ form.username.label(class="form-label") }}
+          {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""), autocomplete="username", placeholder="Usuário administrador") }}
+          {% for err in form.username.errors %}
+            <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-3">
+          {{ form.password.label(class="form-label") }}
+          {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), autocomplete="current-password", placeholder="Sua senha") }}
+          {% for err in form.password.errors %}
+            <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="form-check mb-4">
+          {{ form.remember(class="form-check-input") }}
+          {{ form.remember.label(class="form-check-label small text-secondary") }}
+        </div>
+
+        {{ form.submit(class="btn btn-brand w-100 py-2") }}
+      </form>
+
+      <div class="text-center mt-4 pt-3 border-top">
+        <a href="{{ url_for('index') }}" class="small text-muted text-decoration-none">
+          <i class="bi bi-arrow-left me-1"></i>Voltar para o site da clínica
+        </a>
+      </div>
     </div>
-    <div class="mb-3">
-      {{ form.password.label }} {{ form.password(class="form-control") }}
-    </div>
-    {{ form.submit(class="btn btn-primary") }}
-  </form>
+  </div>
+</div>
 {% endblock %}

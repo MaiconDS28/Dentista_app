@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Procedimentos — {{ clinic.name }}{% endblock %}
+
+{% block content %}
+{% include "_admin_nav.html" %}
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="clinic-card p-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-plus-circle text-success me-2"></i>Novo Procedimento</h5>
+      <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+          {{ form.name.label(class="form-label") }}
+          {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else ""), placeholder="Ex.: Implante Dentário (Avaliação)") }}
+          {% for err in form.name.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-sm-6">
+            {{ form.duration_minutes.label(class="form-label") }}
+            {{ form.duration_minutes(class="form-control" + (" is-invalid" if form.duration_minutes.errors else "")) }}
+            {% for err in form.duration_minutes.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="col-sm-6">
+            {{ form.price_brl.label(class="form-label") }}
+            {{ form.price_brl(class="form-control" + (" is-invalid" if form.price_brl.errors else "")) }}
+            {% for err in form.price_brl.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          {{ form.icon.label(class="form-label") }}
+          {{ form.icon(class="form-select") }}
+        </div>
+
+        <div class="mb-3">
+          {{ form.description.label(class="form-label") }}
+          {{ form.description(class="form-control", rows=3, placeholder="Descrição exibida para o paciente no catálogo...") }}
+        </div>
+
+        <div class="form-check mb-4">
+          {{ form.is_active(class="form-check-input") }}
+          {{ form.is_active.label(class="form-check-label small") }}
+        </div>
+
+        {{ form.submit(class="btn btn-brand w-100") }}
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="clinic-card overflow-hidden">
+      <div class="px-4 py-3 border-bottom bg-white">
+        <h5 class="fw-bold mb-0">Procedimentos Cadastrados ({{ services|length }})</h5>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for s in services %}
+        <div class="list-group-item p-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+          <div class="d-flex align-items-start gap-3">
+            <div class="icon-badge flex-shrink-0">
+              <i class="bi {{ s.icon }}"></i>
+            </div>
+            <div>
+              <div class="fw-bold">
+                {{ s.name }}
+                {% if s.is_active %}
+                  <span class="badge rounded-pill text-bg-success ms-1">Ativo</span>
+                {% else %}
+                  <span class="badge rounded-pill text-bg-secondary ms-1">Inativo</span>
+                {% endif %}
+              </div>
+              <div class="small text-muted">{{ s.description or "Sem descrição" }}</div>
+              <div class="small fw-semibold text-success mt-1 tabular-nums">
+                {{ s.duration_minutes }} min &bull; {{ s.price_formatted }}
+              </div>
+            </div>
+          </div>
+
+          <form method="POST" action="{{ url_for('toggle_service', service_id=s.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm {% if s.is_active %}btn-outline-secondary{% else %}btn-outline-success{% endif %}">
+              {% if s.is_active %}Desativar{% else %}Reativar{% endif %}
+            </button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

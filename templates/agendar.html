@@ -1,24 +1,167 @@
 {% extends "base.html" %}
+{% block title %}Agendar Consulta — {{ clinic.name }}{% endblock %}
+
 {% block content %}
-  <h2>Agendar consulta</h2>
-  <form method="POST">
-    {{ form.hidden_tag() }}
-    <div class="mb-3">
-      {{ form.patient_name.label }} {{ form.patient_name(class="form-control") }}
+<div id="booking-root"
+     data-services='{{ services_meta | tojson }}'
+     data-dentists='{{ dentists_meta | tojson }}'>
+
+  <div class="mb-4">
+    <span class="text-uppercase small fw-bold text-success">Agendamento Online</span>
+    <h1 class="h2 fw-bold mt-1 mb-1">Agende sua consulta</h1>
+    <p class="text-muted mb-0">Selecione procedimento, especialista e um horário disponível em tempo real.</p>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="clinic-card p-4 p-md-5">
+        <form method="POST" novalidate>
+          {{ form.hidden_tag() }}
+
+          <h5 class="fw-bold mb-3">
+            <span class="badge rounded-pill text-bg-success me-2">1</span>Atendimento
+          </h5>
+
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              {{ form.service_id.label(class="form-label") }}
+              {{ form.service_id(class="form-select" + (" is-invalid" if form.service_id.errors else "")) }}
+              {% for err in form.service_id.errors %}
+                <div class="invalid-feedback">{{ err }}</div>
+              {% endfor %}
+            </div>
+            <div class="col-md-6">
+              {{ form.dentist_id.label(class="form-label") }}
+              {{ form.dentist_id(class="form-select" + (" is-invalid" if form.dentist_id.errors else "")) }}
+              {% for err in form.dentist_id.errors %}
+                <div class="invalid-feedback">{{ err }}</div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <h5 class="fw-bold mb-3 pt-2 border-top">
+            <span class="badge rounded-pill text-bg-success me-2">2</span>Data e Horário
+          </h5>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="booking-date" class="form-label">Escolha o dia</label>
+              <input
+                type="date"
+                id="booking-date"
+                class="form-control"
+                min="{{ min_date }}"
+                max="{{ max_date }}">
+              <div class="form-text">Seg–Sex ({{ "%02d"|format(clinic.work_start) }}h–{{ "%02d"|format(clinic.work_end) }}h) • Sáb ({{ "%02d"|format(clinic.work_start) }}h–{{ "%02d"|format(clinic.sat_end) }}h)</div>
+            </div>
+            <div class="col-md-6">
+              {{ form.starts_at.label(class="form-label") }}
+              {{ form.starts_at(class="form-control" + (" is-invalid" if form.starts_at.errors else "")) }}
+              <div class="form-text" id="slots-hint">Clique em um horário abaixo ou ajuste manualmente.</div>
+              {% for err in form.starts_at.errors %}
+                <div class="invalid-feedback d-block">{{ err }}</div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label d-block">Horários disponíveis</label>
+            <div id="slots-container">
+              <div class="p-3 rounded-3 border bg-light text-muted small">
+                Carregando horários disponíveis...
+              </div>
+            </div>
+          </div>
+
+          <h5 class="fw-bold mb-3 pt-2 border-top">
+            <span class="badge rounded-pill text-bg-success me-2">3</span>Seus Dados
+          </h5>
+
+          <div class="row g-3 mb-3">
+            <div class="col-12">
+              {{ form.patient_name.label(class="form-label") }}
+              {{ form.patient_name(class="form-control" + (" is-invalid" if form.patient_name.errors else ""), placeholder="Ex.: Maria Clara Silva") }}
+              {% for err in form.patient_name.errors %}
+                <div class="invalid-feedback">{{ err }}</div>
+              {% endfor %}
+            </div>
+            <div class="col-md-6">
+              {{ form.patient_email.label(class="form-label") }}
+              {{ form.patient_email(class="form-control" + (" is-invalid" if form.patient_email.errors else ""), placeholder="voce@exemplo.com", type="email") }}
+              {% for err in form.patient_email.errors %}
+                <div class="invalid-feedback">{{ err }}</div>
+              {% endfor %}
+            </div>
+            <div class="col-md-6">
+              {{ form.patient_phone.label(class="form-label") }}
+              {{ form.patient_phone(class="form-control" + (" is-invalid" if form.patient_phone.errors else ""), placeholder="(61) 99999-9999", **{"data-phone-mask": "br"}) }}
+              <div class="form-text">Opcional — usado para confirmação e lembrete via WhatsApp.</div>
+              {% for err in form.patient_phone.errors %}
+                <div class="invalid-feedback">{{ err }}</div>
+              {% endfor %}
+            </div>
+            <div class="col-12">
+              {{ form.notes.label(class="form-label") }}
+              {{ form.notes(class="form-control" + (" is-invalid" if form.notes.errors else ""), rows=3, placeholder="Informe alergias, sensibilidade, convênio ou dúvidas para o dentista...") }}
+              {% for err in form.notes.errors %}
+                <div class="invalid-feedback">{{ err }}</div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="form-check mb-4">
+            {{ form.lgpd_consent(class="form-check-input" + (" is-invalid" if form.lgpd_consent.errors else "")) }}
+            {{ form.lgpd_consent.label(class="form-check-label small text-secondary") }}
+            {% for err in form.lgpd_consent.errors %}
+              <div class="invalid-feedback d-block">{{ err }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="d-grid d-sm-flex gap-2">
+            {{ form.submit(class="btn btn-brand btn-lg px-4") }}
+            <a href="{{ url_for('index') }}" class="btn btn-brand-outline btn-lg">Cancelar</a>
+          </div>
+        </form>
+      </div>
     </div>
-    <div class="mb-3">
-      {{ form.patient_email.label }} {{ form.patient_email(class="form-control") }}
+
+    <div class="col-lg-4">
+      <div class="clinic-card p-4 summary-sticky">
+        <h5 class="fw-bold mb-3">
+          <i class="bi bi-receipt text-success me-2"></i>Resumo do Agendamento
+        </h5>
+
+        <div class="d-grid gap-3 small">
+          <div class="p-3 rounded-3 bg-light border">
+            <div class="text-muted mb-1">Procedimento</div>
+            <div class="fw-bold text-dark" id="sum-service">—</div>
+            <div class="d-flex justify-content-between mt-2 pt-2 border-top">
+              <span class="text-muted"><i class="bi bi-clock me-1"></i><span id="sum-duration">—</span></span>
+              <span class="fw-bold text-success tabular-nums" id="sum-price">—</span>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-3 bg-light border">
+            <div class="text-muted mb-1">Profissional</div>
+            <div class="fw-bold text-dark" id="sum-dentist">—</div>
+            <div class="text-muted" id="sum-specialty">—</div>
+          </div>
+
+          <div class="p-3 rounded-3 bg-light border">
+            <div class="text-muted mb-1">Data e Horário</div>
+            <div class="fw-bold text-dark tabular-nums" id="sum-datetime">Selecione data e horário</div>
+          </div>
+        </div>
+
+        <hr class="my-4">
+
+        <div class="small text-muted d-grid gap-2">
+          <div><i class="bi bi-shield-lock text-success me-2"></i>Seus dados nunca são exibidos publicamente.</div>
+          <div><i class="bi bi-calendar2-check text-success me-2"></i>Cancelamento gratuito até {{ clinic.min_cancel_hours }}h antes.</div>
+          <div><i class="bi bi-geo-alt text-success me-2"></i>{{ clinic.address }}</div>
+        </div>
+      </div>
     </div>
-    <div class="mb-3">
-      {{ form.patient_phone.label }} {{ form.patient_phone(class="form-control") }}
-      <div class="form-text">Formato: +55DDDNUMERO (ex.: +5561999999999)</div>
-    </div>
-    <div class="mb-3">
-      {{ form.starts_at.label }} {{ form.starts_at(class="form-control") }}
-    </div>
-    <div class="mb-3">
-      {{ form.notes.label }} {{ form.notes(class="form-control") }}
-    </div>
-    {{ form.submit(class="btn btn-primary") }}
-  </form>
+  </div>
+</div>
 {% endblock %}

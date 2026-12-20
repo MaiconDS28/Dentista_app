@@ -1,8 +1,18 @@
 {% with messages = get_flashed_messages(with_categories=true) %}
   {% if messages %}
-    <div class="mb-3">
+    <div class="mb-4">
       {% for category, message in messages %}
-        <div class="alert alert-{{ category }} mb-2" role="alert">{{ message }}</div>
+        {% set icon = {
+          'success': 'bi-check-circle-fill',
+          'danger': 'bi-exclamation-octagon-fill',
+          'warning': 'bi-exclamation-triangle-fill',
+          'info': 'bi-info-circle-fill'
+        }.get(category, 'bi-info-circle-fill') %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show d-flex align-items-center gap-2 mb-2" role="alert">
+          <i class="bi {{ icon }} flex-shrink-0"></i>
+          <div>{{ message }}</div>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+        </div>
       {% endfor %}
     </div>
   {% endif %}

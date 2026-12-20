@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Protocolo {{ appointment.protocol_code }} — {{ clinic.name }}{% endblock %}
+
+{% block content %}
+{% set meta = STATUS_META.get(appointment.status, STATUS_META['Agendada']) %}
+
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="protocol-box mb-4">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+          <div class="small text-uppercase opacity-75 fw-semibold">Protocolo de Agendamento</div>
+          <div class="protocol-code-text tabular-nums">{{ appointment.protocol_code }}</div>
+          <div class="small opacity-75 mt-1">Guarde este código para acompanhar ou cancelar sua consulta.</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn btn-light btn-sm fw-semibold" data-copy-text="{{ appointment.protocol_code }}">
+            <i class="bi bi-clipboard me-1"></i>Copiar código
+          </button>
+          <a href="{{ url_for('download_ics', protocol_code=appointment.protocol_code) }}" class="btn btn-outline-light btn-sm fw-semibold">
+            <i class="bi bi-calendar-plus me-1"></i>Adicionar ao Calendário (.ics)
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="clinic-card p-4 p-md-5">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 pb-3 border-bottom">
+        <div>
+          <h2 class="h4 fw-bold mb-1">Detalhes da Consulta</h2>
+          <div class="small text-muted">Criada em {{ format_datetime_br(appointment.created_at) }}</div>
+        </div>
+        <span class="status-pill {{ meta.badge }}">
+          <i class="bi {{ meta.icon }}"></i>{{ meta.label }}
+        </span>
+      </div>
+
+      {% if meta.step > 0 %}
+      <div class="timeline-steps mb-4">
+        {% for step_num, step_label, step_icon in [
+          (1, 'Agendada', 'bi-calendar-event'),
+          (2, 'Confirmada', 'bi-check-circle'),
+          (3, 'Em Atendimento', 'bi-heart-pulse'),
+          (4, 'Concluída', 'bi-patch-check')
+        ] %}
+        <div class="timeline-step {% if meta.step >= step_num %}is-done{% endif %}">
+          <i class="bi {{ step_icon }} d-block fs-5 mb-1"></i>
+          <span>{{ step_label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 bg-light border h-100">
+            <div class="small text-muted">Paciente</div>
+            <div class="fw-bold">{{ appointment.patient_name }}</div>
+            <div class="small text-muted mt-1">{{ appointment.patient_email }}</div>
+            {% if appointment.patient_phone %}
+            <div class="small text-muted">{{ format_phone_br(appointment.patient_phone) }}</div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 bg-light border h-100">
+            <div class="small text-muted">Data e Horário</div>
+            <div class="fw-bold tabular-nums">{{ format_date_br(appointment.starts_at) }}</div>
+            <div class="text-success fw-semibold tabular-nums">
+              {{ format_time_br(appointment.starts_at) }} às {{ format_time_br(appointment.ends_at) }} ({{ appointment.duration_minutes }} min)
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 bg-light border h-100">
+            <div class="small text-muted">Procedimento</div>
+            <div class="fw-bold">{{ appointment.service.name if appointment.service else "Consulta Odontológica" }}</div>
+            {% if appointment.service %}
+            <div class="small text-muted mt-1">Valor estimado: {{ appointment.service.price_formatted }}</div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 bg-light border h-100">
+            <div class="small text-muted">Profissional</div>
+            <div class="fw-bold">{{ appointment.dentist.name if appointment.dentist else "A definir" }}</div>
+            {% if appointment.dentist %}
+            <div class="small text-muted mt-1">{{ appointment.dentist.specialty }} • {{ appointment.dentist.cro }}</div>
+            {% endif %}
+          </div>
+        </div>
+        {% if appointment.notes %}
+        <div class="col-12">
+          <div class="p-3 rounded-3 bg-light border">
+            <div class="small text-muted">Observações informadas</div>
+            <div class="mt-1">{{ appointment.notes }}</div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-3 border-top">
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{{ url_for('index') }}" class="btn btn-brand-outline">
+            <i class="bi bi-house me-1"></i>Voltar ao início
+          </a>
+          <a href="{{ url_for('agendar') }}" class="btn btn-brand">
+            <i class="bi bi-calendar-plus me-1"></i>Novo agendamento
+          </a>
+        </div>
+
+        {% if can_cancel %}
+        <form method="POST"
+              action="{{ url_for('patient_cancel', protocol_code=appointment.protocol_code) }}"
+              data-confirm="Tem certeza que deseja cancelar esta consulta? O horário será liberado para outros pacientes.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline-danger">
+            <i class="bi bi-x-circle me-1"></i>Cancelar consulta
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

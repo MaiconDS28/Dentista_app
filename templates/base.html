@@ -1,40 +1,148 @@
 <!doctype html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>Clínica Odontológica</title>
+  <title>{% block title %}{{ clinic.name }}{% endblock %}</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link
-    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-    rel="stylesheet">
+  <meta name="description" content="{{ clinic.name }} — Agendamento online rápido, seguro e com confirmação imediata.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
-  <div class="container">
-    <a class="navbar-brand" href="{{ url_for('index') }}">Clínica</a>
-    <div class="collapse navbar-collapse">
-      <ul class="navbar-nav me-auto">
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('agendar') }}">Agendar</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('status') }}">Status</a></li>
-        {% if current_user.is_authenticated %}
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('admin') }}">Admin</a></li>
-        {% endif %}
-      </ul>
-      <ul class="navbar-nav">
-        {% if current_user.is_authenticated %}
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('logout') }}">Sair</a></li>
-        {% else %}
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('login') }}">Entrar</a></li>
-        {% endif %}
-      </ul>
-    </div>
-  </div>
-</nav>
+  <nav class="navbar navbar-expand-lg clinic-navbar py-2">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark" href="{{ url_for('index') }}">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 4.5C5.2 4.5 4 6.2 4 8.5c0 2.1.7 3.8 1.2 5.7.5 1.8 1 4.3 2.3 5.3.9.7 1.7.2 2.2-1.1.5-1.3 1-2.4 2.3-2.4s1.8 1.1 2.3 2.4c.5 1.3 1.3 1.8 2.2 1.1 1.3-1 1.8-3.5 2.3-5.3.5-1.9 1.2-3.6 1.2-5.7 0-2.3-1.2-4-3-4-1.6 0-2.8.8-5 .8s-3.4-.8-5-.8Z"/>
+          </svg>
+        </span>
+        <span>{{ clinic.name }}</span>
+      </a>
 
-<div class="container">
-  {% include "_flash.html" %}
-  {% block content %}{% endblock %}
-</div>
+      <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Abrir menu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav me-auto ms-lg-3 gap-1">
+          <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">
+              Início
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == 'agendar' %}active{% endif %}" href="{{ url_for('agendar') }}">
+              Agendar Consulta
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.endpoint in ('consultar', 'confirmacao') %}active{% endif %}" href="{{ url_for('consultar') }}">
+              Consultar Protocolo
+            </a>
+          </li>
+          {% if current_user.is_authenticated and current_user.is_admin %}
+          <li class="nav-item">
+            <a class="nav-link {% if request.endpoint and request.endpoint.startswith('admin') %}active{% endif %}" href="{{ url_for('admin') }}">
+              <i class="bi bi-speedometer2 me-1"></i>Painel Admin
+            </a>
+          </li>
+          {% endif %}
+        </ul>
+
+        <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
+          {% if current_user.is_authenticated %}
+            <span class="text-muted small d-none d-xl-inline me-1">
+              <i class="bi bi-person-circle me-1"></i>{{ current_user.username }}
+            </span>
+            <form method="POST" action="{{ url_for('logout') }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-brand-outline btn-sm">
+                <i class="bi bi-box-arrow-right me-1"></i>Sair
+              </button>
+            </form>
+          {% else %}
+            <a class="btn btn-brand-outline btn-sm" href="{{ url_for('login') }}">
+              <i class="bi bi-shield-lock me-1"></i>Área da Clínica
+            </a>
+            <a class="btn btn-brand btn-sm" href="{{ url_for('agendar') }}">
+              <i class="bi bi-calendar-plus me-1"></i>Agendar
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    {% block full_bleed %}{% endblock %}
+    <div class="container py-4">
+      {% include "_flash.html" %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="clinic-footer py-5">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="brand-mark" aria-hidden="true">
+              <i class="bi bi-heart-pulse"></i>
+            </span>
+            <span class="fs-5 fw-bold text-white">{{ clinic.name }}</span>
+          </div>
+          <p class="small text-secondary mb-3">
+            Odontologia moderna com agendamento transparente, lembretes automáticos e respeito total à privacidade dos seus dados (LGPD).
+          </p>
+          <div class="small text-secondary">
+            <i class="bi bi-geo-alt me-1 text-info"></i>{{ clinic.address }}
+          </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+          <h6 class="text-white fw-bold mb-3">Horários de Atendimento</h6>
+          <ul class="list-unstyled small text-secondary mb-0 d-grid gap-2">
+            <li><i class="bi bi-clock me-1 text-info"></i>Seg a Sex: {{ "%02d"|format(clinic.work_start) }}h às {{ "%02d"|format(clinic.work_end) }}h</li>
+            <li><i class="bi bi-cup-hot me-1 text-info"></i>Intervalo: {{ "%02d"|format(clinic.lunch_start) }}h às {{ "%02d"|format(clinic.lunch_end) }}h</li>
+            <li><i class="bi bi-calendar-week me-1 text-info"></i>Sábado: {{ "%02d"|format(clinic.work_start) }}h às {{ "%02d"|format(clinic.sat_end) }}h</li>
+            <li><i class="bi bi-moon-stars me-1 text-secondary"></i>Domingo: Fechado</li>
+          </ul>
+        </div>
+
+        <div class="col-sm-6 col-lg-4">
+          <h6 class="text-white fw-bold mb-3">Contato e Acesso Rápido</h6>
+          <ul class="list-unstyled small d-grid gap-2 mb-3">
+            <li><i class="bi bi-telephone me-1 text-info"></i>{{ clinic.phone }}</li>
+            <li><i class="bi bi-envelope me-1 text-info"></i>{{ clinic.email }}</li>
+            <li>
+              <a href="{{ url_for('agendar') }}"><i class="bi bi-arrow-right-short"></i>Agendar nova consulta</a>
+            </li>
+            <li>
+              <a href="{{ url_for('consultar') }}"><i class="bi bi-arrow-right-short"></i>Consultar meu protocolo</a>
+            </li>
+          </ul>
+          {% if clinic.whatsapp_url %}
+          <a href="{{ clinic.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-light">
+            <i class="bi bi-whatsapp me-1 text-success"></i>Falar no WhatsApp
+          </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <hr class="border-secondary border-opacity-25 my-4">
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small text-secondary">
+        <span>&copy; {{ current_year }} {{ clinic.name }}. Todos os direitos reservados.</span>
+        <span><i class="bi bi-shield-check text-info me-1"></i>Ambiente protegido • Privacidade LGPD</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </body>
 </html>

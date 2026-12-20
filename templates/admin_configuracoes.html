@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Segurança e Configurações — {{ clinic.name }}{% endblock %}
+
+{% block content %}
+{% include "_admin_nav.html" %}
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="clinic-card p-4 p-md-5">
+      <h5 class="fw-bold mb-2"><i class="bi bi-key text-success me-2"></i>Alterar Senha do Administrador</h5>
+      <p class="text-muted small mb-4">
+        Use uma senha forte com pelo menos 8 caracteres, incluindo letras maiúsculas, minúsculas e números.
+      </p>
+
+      <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+          {{ form.current_password.label(class="form-label") }}
+          {{ form.current_password(class="form-control" + (" is-invalid" if form.current_password.errors else ""), autocomplete="current-password") }}
+          {% for err in form.current_password.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+        </div>
+
+        <div class="mb-3">
+          {{ form.new_password.label(class="form-label") }}
+          {{ form.new_password(class="form-control" + (" is-invalid" if form.new_password.errors else ""), autocomplete="new-password") }}
+          {% for err in form.new_password.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+        </div>
+
+        <div class="mb-4">
+          {{ form.confirm_password.label(class="form-label") }}
+          {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""), autocomplete="new-password") }}
+          {% for err in form.confirm_password.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+        </div>
+
+        {{ form.submit(class="btn btn-brand") }}
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="clinic-card p-4 p-md-5">
+      <h5 class="fw-bold mb-2"><i class="bi bi-shield-check text-success me-2"></i>Checklist de Segurança e Integrações</h5>
+      <p class="text-muted small mb-4">
+        Status em tempo real das variáveis de ambiente e proteções ativas no servidor.
+      </p>
+
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fw-semibold">Senha do Administrador</div>
+            <div class="text-muted">Senha padrão alterada</div>
+          </div>
+          {% if security_status.password_changed %}
+            <span class="badge rounded-pill text-bg-success">OK</span>
+          {% else %}
+            <span class="badge rounded-pill text-bg-warning">Alterar</span>
+          {% endif %}
+        </li>
+
+        <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fw-semibold">SECRET_KEY Persistente</div>
+            <div class="text-muted">Chave forte (&ge; 24 chars) no .env</div>
+          </div>
+          {% if security_status.secret_ok %}
+            <span class="badge rounded-pill text-bg-success">Configurada</span>
+          {% else %}
+            <span class="badge rounded-pill text-bg-warning">Efêmera</span>
+          {% endif %}
+        </li>
+
+        <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fw-semibold">Envio de E-mail (SMTP)</div>
+            <div class="text-muted">Confirmações e lembretes automáticos</div>
+          </div>
+          {% if security_status.smtp_configured %}
+            <span class="badge rounded-pill text-bg-success">Ativo</span>
+          {% else %}
+            <span class="badge rounded-pill text-bg-secondary">Não configurado</span>
+          {% endif %}
+        </li>
+
+        <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fw-semibold">Twilio WhatsApp</div>
+            <div class="text-muted">Notificações automáticas por WhatsApp</div>
+          </div>
+          {% if security_status.twilio_configured %}
+            <span class="badge rounded-pill text-bg-success">Ativo</span>
+          {% else %}
+            <span class="badge rounded-pill text-bg-secondary">Opcional / Inativo</span>
+          {% endif %}
+        </li>
+
+        <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fw-semibold">API_ADMIN_TOKEN (Bearer)</div>
+            <div class="text-muted">Integração externa autenticada via API REST</div>
+          </div>
+          {% if security_status.api_token_configured %}
+            <span class="badge rounded-pill text-bg-success">Configurado</span>
+          {% else %}
+            <span class="badge rounded-pill text-bg-secondary">Apenas sessão web</span>
+          {% endif %}
+        </li>
+
+        <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fw-semibold">Cookies HTTPS (Secure)</div>
+            <div class="text-muted">Ativado automaticamente com FLASK_ENV=production</div>
+          </div>
+          {% if security_status.https_cookies %}
+            <span class="badge rounded-pill text-bg-success">Ativo</span>
+          {% else %}
+            <span class="badge rounded-pill text-bg-light text-dark border">Modo local (HTTP)</span>
+          {% endif %}
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
